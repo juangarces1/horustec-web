@@ -32,7 +32,12 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // Un 401 del propio login significa "credenciales incorrectas", no sesión
+    // vencida: redirigir ahí recarga la página y borra el mensaje de error
+    // antes de que el usuario alcance a leerlo.
+    const isLoginAttempt = error.config?.url?.includes('/api/auth/login') ?? false;
+
+    if (error.response?.status === 401 && !isLoginAttempt) {
       // Token expirado o inválido — limpiar sesión y redirigir al login
       if (typeof window !== 'undefined') {
         localStorage.removeItem('token');
