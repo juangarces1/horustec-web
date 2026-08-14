@@ -21,7 +21,19 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
-import { Clock, Loader2, RefreshCw, Settings, ShieldAlert, Timer } from 'lucide-react';
+import Link from 'next/link';
+import { setupApi } from '@/lib/api/setup';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  RefreshCw,
+  Settings,
+  ShieldAlert,
+  Timer,
+  Wrench,
+} from 'lucide-react';
 
 function getErrorMessage(error: unknown, fallback: string): string {
   const data = (error as { response?: { data?: unknown } })?.response?.data;
@@ -335,6 +347,77 @@ function PresetCard() {
 }
 
 // ---------------------------------------------------------------------------
+// Instalacion de la estacion
+// ---------------------------------------------------------------------------
+
+function InstalacionCard() {
+  const { data: status, isLoading, error } = useQuery({
+    queryKey: ['setup-status'],
+    queryFn: setupApi.getStatus,
+    retry: false,
+  });
+
+  // Un 403 aca solo significa que el usuario no es admin: no hay nada que mostrarle.
+  if (error && isForbidden(error)) return null;
+
+  const configured = status?.isConfigured ?? false;
+
+  return (
+    <Card
+      className={cn(
+        'shadow-sm',
+        configured ? 'border-slate-200 bg-white' : 'border-slate-800 bg-slate-900'
+      )}
+    >
+      <CardHeader className="pb-3">
+        <CardTitle
+          className={cn(
+            'flex items-center gap-2 text-base',
+            configured ? '' : 'text-white'
+          )}
+        >
+          {configured ? (
+            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+          ) : (
+            <Wrench className="h-4 w-4 text-slate-300" />
+          )}
+          Instalacion de la estacion
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div className="flex items-center gap-2 py-2 text-slate-500">
+            <Loader2 className="h-4 w-4 animate-spin" /> Cargando...
+          </div>
+        ) : configured ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-slate-500">
+              Catalogo cargado: {status!.nozzles} mangueras en {status!.pumps} surtidores,{' '}
+              {status!.products} productos y {status!.tanks} tanques.
+            </p>
+            <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
+              Configurada
+            </Badge>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="max-w-lg text-sm text-slate-300">
+              Esta estacion todavia no tiene catalogo. El asistente lo arma leyendo la pista
+              del concentrador: mangueras, surtidores, tanques y productos.
+            </p>
+            <Link href="/configuracion/instalacion">
+              <Button variant="secondary" className="gap-2">
+                Configurar estacion <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
 
@@ -353,6 +436,7 @@ export default function ConfiguracionPage() {
         </div>
 
         <div className="space-y-6">
+          <InstalacionCard />
           <ClockCard />
           <PresetCard />
         </div>

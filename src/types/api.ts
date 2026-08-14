@@ -141,6 +141,8 @@ export interface UpdatePriceRequest {
 export interface ProductDto {
   id: string;
   code: string;
+  /** Codigo con el que las ventas identifican el combustible (hex). */
+  fuelCode: string | null;
   name: string;
   description: string | null;
   priceDecimals: number;
@@ -152,6 +154,8 @@ export interface ProductDto {
 
 export interface CreateProductRequest {
   code: string;
+  /** Codigo con el que el concentrador identifica el combustible en las ventas (hex). */
+  fuelCode: string | null;
   name: string;
   description?: string;
   priceDecimals: number;
@@ -353,4 +357,90 @@ export interface ReapplyIdentifierResult {
 export interface ClockDto {
   rawString: string;
   parsed: string | null; // ISO datetime del concentrador, null si no se pudo parsear
+}
+
+// ── Setup (asistente de instalacion) ────────────────────────────
+
+export interface SetupStatusDto {
+  isConfigured: boolean;
+  hasTransactions: boolean;
+  concentrators: number;
+  products: number;
+  tanks: number;
+  pumps: number;
+  nozzles: number;
+}
+
+/** Una manguera tal como la reporta la tabla de bicos del concentrador. */
+export interface DiscoveredNozzleDto {
+  nozzleNumber: number;
+  nozzleCode: string;
+  channel: number;
+  address: string;
+  position: number;
+  tankNumber: number;
+  productCode: string;
+}
+
+/** Una cara deducida de agrupar canal + direccion. El concentrador no reporta surtidores. */
+export interface DiscoveredPumpDto {
+  channel: number;
+  address: string;
+  suggestedNumber: number;
+  nozzleNumbers: number[];
+}
+
+export interface DiscoveredProductDto {
+  productCode: string;
+  /** El mismo codigo en la forma que usan las ventas (hex). */
+  fuelCode: string | null;
+  nozzleCount: number;
+  tankNumbers: number[];
+  /** Los 6 digitos crudos del precio, sin interpretar. */
+  rawPrice: string | null;
+  suggestedPrice: number | null;
+}
+
+export interface DiscoveredTankDto {
+  tankNumber: number;
+  productCode: string;
+  nozzleCount: number;
+}
+
+export interface StationDiscoveryDto {
+  nozzlesScanned: number;
+  nozzlesFound: number;
+  nozzles: DiscoveredNozzleDto[];
+  pumps: DiscoveredPumpDto[];
+  products: DiscoveredProductDto[];
+  tanks: DiscoveredTankDto[];
+}
+
+export interface SetupProductInput {
+  productCode: string;
+  name: string;
+  currentPrice: number;
+  priceDecimals: number;
+}
+
+export interface SetupTankInput {
+  tankNumber: number;
+  name: string;
+  capacityLiters: number;
+}
+
+export interface SetupPumpInput {
+  channel: number;
+  address: string;
+  pumpNumber: number;
+  name: string;
+  requiresIdentifier: boolean;
+}
+
+export interface ApplyStationSetupRequest {
+  concentratorName: string;
+  products: SetupProductInput[];
+  tanks: SetupTankInput[];
+  pumps: SetupPumpInput[];
+  nozzles: DiscoveredNozzleDto[];
 }
