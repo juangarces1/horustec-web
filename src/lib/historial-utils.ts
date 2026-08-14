@@ -1,10 +1,3 @@
-export const FUEL_NAMES: Record<string, string> = {
-  '01': 'Regular',
-  '02': 'Exonerado',
-  '03': 'Super',
-  '10': 'Diesel',
-};
-
 export const SHIFT_PRESETS = [
   { name: 'Mañana', start: 5, end: 13 },
   { name: 'Tarde', start: 13, end: 21 },

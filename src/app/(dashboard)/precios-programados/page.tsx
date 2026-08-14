@@ -28,14 +28,7 @@ import type {
   ProductPriceDto,
   MachinePriceDto,
 } from '@/types/api';
-
-// Mapeo productCode → nozzleCodes (bicos)
-const PRODUCT_NOZZLE_MAP: Record<string, string[]> = {
-  '01': ['02', '05', '08', '11', '14', '17', '20', '23'],
-  '02': ['26', '29'],
-  '03': ['01', '04', '07', '10', '13', '16', '19', '22', '25', '28'],
-  '10': ['03', '06', '09', '12', '15', '18', '21', '24', '27', '30'],
-};
+import { useNozzleCatalog } from '@/lib/catalog';
 
 export default function PreciosProgramadosPage() {
   const queryClient = useQueryClient();
@@ -420,13 +413,17 @@ function PriceVerificationTable({
   productCode: string;
   expectedPrice: number;
 }) {
+  const catalog = useNozzleCatalog();
   const { data: machinePrices, isLoading, isError } = useQuery({
     queryKey: ['machine-prices'],
     queryFn: () => pricesApi.getMachinePrices(),
     staleTime: 0,
   });
 
-  const nozzleCodes = PRODUCT_NOZZLE_MAP[productCode] || [];
+  // Que mangueras surten este producto lo dice el catalogo. Antes habia aca un mapa
+  // fijo con las 30 mangueras de una estacion: en cualquier otra, esta verificacion
+  // comparaba las mangueras equivocadas o no comparaba ninguna.
+  const nozzleCodes = catalog.nozzleCodesByFuelCode(productCode);
   const expectedMachinePrice = expectedPrice / 1000;
 
   if (isLoading) {

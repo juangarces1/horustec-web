@@ -9,10 +9,11 @@ import { DispenserNozzleGroup, type GroupNozzle } from '@/components/monitor/dis
 import { ActiveFuelings } from '@/components/monitor/active-fuelings';
 import { Button } from '@/components/ui/button';
 import { Activity } from 'lucide-react';
-import { NOZZLE_PRODUCTS, PRODUCT_COLORS } from '@/lib/nozzle-products';
-import type { VisualizationDto } from '@/types/api';
+import { useNozzleCatalog } from '@/lib/catalog';
+import type { NozzleStatus, VisualizationDto } from '@/types/api';
 
 function MonitorMangueras() {
+  const catalog = useNozzleCatalog();
   const [visualizations, setVisualizations] = useState<Map<string, number>>(new Map());
   const [activeFuelings, setActiveFuelings] = useState<VisualizationDto[]>([]);
 
@@ -59,23 +60,35 @@ function MonitorMangueras() {
     refetchInterval: 1000,
   });
 
-  // Mangueras 01-03 = D01, 04-06 = D02, ... 28-30 = D10
+  // Las caras salen del catalogo, no de cortar la lista de tres en tres: cuantas
+  // mangueras tiene cada surtidor lo define la pista, y hay estaciones con dos o cuatro.
   const dispenserGroups = useMemo(() => {
     if (!statuses) return [];
-    const groups: { dispenserNumber: number; nozzles: GroupNozzle[] }[] = [];
-    for (let i = 0; i < statuses.length; i += 3) {
-      groups.push({
-        dispenserNumber: i / 3 + 1,
-        nozzles: statuses.slice(i, i + 3).map((n) => ({
-          code: n.nozzleCode,
-          product: NOZZLE_PRODUCTS[n.nozzleCode] ?? 'Desconocido',
-          status: n.status,
-          currentCash: visualizations.get(n.nozzleCode),
-        })),
-      });
+
+    const byCode = new Map(statuses.map((n) => [n.nozzleCode, n]));
+    const toTile = (code: string, status: NozzleStatus): GroupNozzle => ({
+      code,
+      product: catalog.nameByNozzle(code),
+      status,
+      currentCash: visualizations.get(code),
+    });
+
+    if (catalog.pumps.length > 0) {
+      return catalog.pumps.map((pump) => ({
+        dispenserNumber: pump.pumpNumber,
+        nozzles: pump.nozzles
+          .filter((n) => byCode.has(n.code))
+          .map((n) => toTile(n.code, byCode.get(n.code)!.status)),
+      }));
     }
-    return groups;
-  }, [statuses, visualizations]);
+
+    // Sin catalogo cargado se muestran las mangueras sueltas antes que nada:
+    // agruparlas a ciegas inventaria surtidores que quiza no existen.
+    return statuses.map((n) => ({
+      dispenserNumber: Number(n.nozzleCode),
+      nozzles: [toTile(n.nozzleCode, n.status)],
+    }));
+  }, [statuses, visualizations, catalog]);
 
   if (isLoading) {
     return (
@@ -171,10 +184,13 @@ function MonitorMangueras() {
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 pt-4">
           <span className="text-sm font-semibold text-slate-600">Productos:</span>
-          {Object.entries(PRODUCT_COLORS).map(([product, color]) => (
-            <div key={product} className="flex items-center space-x-2">
-              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: color }} />
-              <span className="text-sm font-medium">{product}</span>
+          {catalog.products.map((product) => (
+            <div key={product.id} className="flex items-center space-x-2">
+              <span
+                className="h-3 w-3 rounded-full"
+                style={{ backgroundColor: product.style.color }}
+              />
+              <span className="text-sm font-medium">{product.name}</span>
             </div>
           ))}
         </div>

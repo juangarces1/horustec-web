@@ -4,13 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Package } from 'lucide-react';
 import type { FuelingTransactionDto } from '@/types/api';
-
-const FUEL_NAMES: Record<string, string> = {
-  '01': 'Regular',
-  '02': 'Exonerado',
-  '03': 'Super',
-  '10': 'Diesel',
-};
+import { UNASSIGNED, useNozzleCatalog } from '@/lib/catalog';
 
 interface TopProductsProps {
   transactions: FuelingTransactionDto[];
@@ -25,11 +19,14 @@ interface ProductSummary {
 }
 
 export function TopProducts({ transactions }: TopProductsProps) {
-  // Group transactions by product using fuelCode mapping
+  const catalog = useNozzleCatalog();
+
+  // El nombre resuelto por el API manda; el codigo de venta es el respaldo. Las ventas
+  // que entraron antes de configurar la estacion no tienen ninguno de los dos.
   const productMap = transactions
-    .filter(tx => tx.fuelCode && FUEL_NAMES[tx.fuelCode])
     .reduce((acc, tx) => {
-      const product = FUEL_NAMES[tx.fuelCode!];
+      const product = tx.productName ?? catalog.nameByFuelCode(tx.fuelCode);
+      if (product === UNASSIGNED) return acc;
       if (!acc[product]) {
         acc[product] = { product, liters: 0, cash: 0, count: 0, percentage: 0 };
       }

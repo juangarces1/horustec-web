@@ -4,19 +4,14 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Eye, EyeOff, Fuel, Loader2 } from 'lucide-react';
 import { authApi } from '@/lib/api/auth';
-import { PRODUCT_COLORS } from '@/lib/nozzle-products';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-// El riel de color del borde reutiliza la paleta canonica de productos: es el
-// mismo codigo de color que el operador ve en las mangueras del surtidor.
-const GRADE_RAIL = [
-  PRODUCT_COLORS.Super,
-  PRODUCT_COLORS.Regular,
-  PRODUCT_COLORS.Diesel,
-  PRODUCT_COLORS.Exonerado,
-];
+// Riel de color decorativo del borde. Es deliberadamente una constante local y no
+// el catalogo de la estacion: el login corre sin sesion, asi que no puede consultarlo,
+// y ademas cada cliente nombra sus combustibles distinto.
+const GRADE_RAIL = ['#ef4444', '#f59e0b', '#3b82f6', '#10b981'];
 
 export default function LoginPage() {
   const router = useRouter();

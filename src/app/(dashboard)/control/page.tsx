@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { monitoringApi } from '@/lib/api/monitoring';
 import { pumpApi } from '@/lib/api/pump';
-import { NOZZLE_PRODUCTS, PRODUCT_BADGE, STATUS_BADGE, STATUS_LABELS } from '@/lib/nozzles';
+import { STATUS_BADGE, STATUS_LABELS } from '@/lib/nozzles';
+import { groupNozzlesByPump, useNozzleCatalog, type NozzleCatalog } from '@/lib/catalog';
 import { NozzleStatus } from '@/types/api';
 import type { NozzleStatusDto } from '@/types/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -116,15 +117,12 @@ interface DispenserGroup {
   nozzles: NozzleStatusDto[];
 }
 
-/** Agrupa las mangueras en surtidores de 3 (mismo criterio que /preset) */
-function groupDispensers(nozzles: NozzleStatusDto[]): DispenserGroup[] {
-  const groups: DispenserGroup[] = [];
-  for (let i = 0; i < 10; i++) {
-    const slice = nozzles.slice(i * 3, i * 3 + 3);
-    if (slice.length === 0) continue;
-    groups.push({ dispenserNumber: i + 1, nozzles: slice });
-  }
-  return groups;
+/** Agrupa las mangueras en surtidores segun el catalogo de la estacion. */
+function groupDispensers(nozzles: NozzleStatusDto[], catalog: NozzleCatalog): DispenserGroup[] {
+  return groupNozzlesByPump(nozzles, catalog).map((group) => ({
+    dispenserNumber: group.pumpNumber,
+    nozzles: group.nozzles,
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -133,6 +131,7 @@ function groupDispensers(nozzles: NozzleStatusDto[]): DispenserGroup[] {
 
 export default function ControlPage() {
   const queryClient = useQueryClient();
+  const catalog = useNozzleCatalog();
   const [pendingConfirm, setPendingConfirm] = useState<{
     def: ActionDef;
     nozzleCode: string;
@@ -174,7 +173,7 @@ export default function ControlPage() {
 
   const visibleActions = ACTIONS.filter((a) => !a.adminOnly || isAdmin);
 
-  const dispensers = statuses ? groupDispensers(statuses) : [];
+  const dispensers = statuses ? groupDispensers(statuses, catalog) : [];
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -216,7 +215,7 @@ export default function ControlPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 {dispenser.nozzles.map((nozzle) => {
-                  const product = NOZZLE_PRODUCTS[nozzle.nozzleCode] ?? 'Desconocido';
+                  const product = catalog.nameByNozzle(nozzle.nozzleCode);
                   const isPendingNozzle =
                     actionMutation.isPending &&
                     actionMutation.variables?.nozzleCode === nozzle.nozzleCode;
@@ -237,7 +236,7 @@ export default function ControlPage() {
                           </span>
                           <Badge
                             variant="outline"
-                            className={cn('text-[11px]', PRODUCT_BADGE[product] ?? '')}
+                            className={cn('text-[11px]', catalog.styleFor(product).badge)}
                           >
                             {product}
                           </Badge>

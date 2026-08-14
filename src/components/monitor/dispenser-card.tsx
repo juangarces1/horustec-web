@@ -2,6 +2,7 @@ import { Card } from '@/components/ui/card';
 import { RollingNumber } from '@/components/ui/rolling-number';
 import { NozzleStatus } from '@/types/api';
 import { cn } from '@/lib/utils';
+import { useNozzleCatalog } from '@/lib/catalog';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
@@ -43,14 +44,9 @@ const statusLabels: Record<NozzleStatus, string> = {
   [NozzleStatus.Error]: 'Error',
 };
 
-const productIcons: Record<string, string> = {
-  'Super': '⭐',
-  'Regular': '⛽',
-  'Diesel': '🚛',
-  'Exonerado': '🔰',
-};
 
 export function DispenserCard({ dispenserNumber, status, currentLiters, activeNozzle, attendantName, attendantPhotoUrl, calculatedLiters }: DispenserCardProps) {
+  const catalog = useNozzleCatalog();
   return (
     <Card
       className={cn(
@@ -89,7 +85,7 @@ export function DispenserCard({ dispenserNumber, status, currentLiters, activeNo
         {/* Product type */}
         {activeNozzle && (
           <div className="flex items-center justify-center gap-1.5">
-            <span className="text-lg">{productIcons[activeNozzle.product] || '⛽'}</span>
+            <span className="text-lg">{catalog.styleFor(activeNozzle.product).icon}</span>
             <span className="text-sm font-bold">{activeNozzle.product}</span>
           </div>
         )}

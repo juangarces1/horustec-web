@@ -14,15 +14,8 @@ import {
 } from 'recharts';
 import { TrendingUp } from 'lucide-react';
 import { FuelingTransactionDto } from '@/types/api';
+import { useNozzleCatalog } from '@/lib/catalog';
 
-const PRODUCT_COLORS: Record<string, string> = {
-  'Regular': '#f59e0b',
-  'Super': '#ef4444',
-  'Diesel': '#3b82f6',
-  'Exonerado': '#10b981',
-};
-
-const DEFAULT_COLOR = '#8b5cf6';
 
 interface ProductTrendChartProps {
   transactions: FuelingTransactionDto[];
@@ -36,6 +29,7 @@ interface TooltipPayloadItem {
 }
 
 export function ProductTrendChart({ transactions }: ProductTrendChartProps) {
+  const catalog = useNozzleCatalog();
   const { chartData, products } = useMemo(() => {
     const dateMap = new Map<string, Map<string, number>>();
     const productSet = new Set<string>();
@@ -127,7 +121,7 @@ export function ProductTrendChart({ transactions }: ProductTrendChartProps) {
                   type="monotone"
                   dataKey={product}
                   name={product}
-                  stroke={PRODUCT_COLORS[product] || DEFAULT_COLOR}
+                  stroke={catalog.styleFor(product).color}
                   strokeWidth={2}
                   dot={{ r: 3 }}
                   activeDot={{ r: 5 }}

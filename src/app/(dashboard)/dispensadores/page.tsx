@@ -10,6 +10,7 @@ import { DispenserCard } from '@/components/monitor/dispenser-card';
 import { Button } from '@/components/ui/button';
 import { Activity } from 'lucide-react';
 import type { NozzleStatusDto, NozzleStatus } from '@/types/api';
+import { groupNozzlesByPump, useNozzleCatalog } from '@/lib/catalog';
 
 interface DispenserGroup {
   dispenserNumber: number;
@@ -20,41 +21,8 @@ interface DispenserGroup {
   activeNozzle: { code: string; product: string } | null;
 }
 
-// Product mapping based on nozzle configuration
-const NOZZLE_PRODUCTS: Record<string, string> = {
-  '01': 'Super',
-  '02': 'Regular',
-  '03': 'Diesel',
-  '04': 'Super',
-  '05': 'Regular',
-  '06': 'Diesel',
-  '07': 'Super',
-  '08': 'Regular',
-  '09': 'Diesel',
-  '10': 'Super',
-  '11': 'Regular',
-  '12': 'Diesel',
-  '13': 'Super',
-  '14': 'Regular',
-  '15': 'Diesel',
-  '16': 'Super',
-  '17': 'Regular',
-  '18': 'Diesel',
-  '19': 'Super',
-  '20': 'Regular',
-  '21': 'Diesel',
-  '22': 'Super',
-  '23': 'Regular',
-  '24': 'Diesel',
-  '25': 'Super',
-  '26': 'Exonerado',
-  '27': 'Diesel',
-  '28': 'Super',
-  '29': 'Exonerado',
-  '30': 'Diesel',
-};
-
 function DispensadoresContent() {
+  const catalog = useNozzleCatalog();
   const [visualizations, setVisualizations] = useState<Map<string, number>>(new Map());
   // nozzleCode → { cash, tagId } for enrichment (attendant + liters)
   const [nozzleRawData, setNozzleRawData] = useState<Map<string, { cash: number; tagId: string | null }>>(new Map());
@@ -141,16 +109,14 @@ function DispensadoresContent() {
     };
   }, [refetch]);
 
-  // Group nozzles into dispensers (3 nozzles per dispenser)
+  // Las caras y sus mangueras salen del catalogo de la estacion, no de cortar la
+  // lista en bloques de tres.
   const groupDispensers = (nozzles: NozzleStatusDto[]): DispenserGroup[] => {
     const dispensers: DispenserGroup[] = [];
 
-    for (let i = 0; i < 10; i++) {
-      const dispenserNumber = i + 1;
-      const startNozzle = i * 3;
-      const dispenserNozzles = nozzles.slice(startNozzle, startNozzle + 3);
-
-      if (dispenserNozzles.length === 0) continue;
+    for (const group of groupNozzlesByPump(nozzles, catalog)) {
+      const dispenserNumber = group.pumpNumber;
+      const dispenserNozzles = group.nozzles;
 
       // Determine dispenser status and active nozzle
       // Priority: Fueling > Ready > Waiting > Busy > Blocked > Available > Error > Failure > NotConfigured
@@ -188,14 +154,14 @@ function DispensadoresContent() {
         const nozzle = dispenserNozzles[activeNozzleIndex];
         activeNozzle = {
           code: nozzle.nozzleCode,
-          product: NOZZLE_PRODUCTS[nozzle.nozzleCode] || 'Unknown',
+          product: catalog.nameByNozzle(nozzle.nozzleCode),
         };
       }
 
       dispensers.push({
         dispenserNumber,
         nozzleCodes: dispenserNozzles.map(n => n.nozzleCode),
-        products: dispenserNozzles.map(n => NOZZLE_PRODUCTS[n.nozzleCode] || 'Unknown'),
+        products: dispenserNozzles.map(n => catalog.nameByNozzle(n.nozzleCode)),
         status: dispenserStatus,
         currentLiters: hasLiters ? totalLiters : null,
         activeNozzle,

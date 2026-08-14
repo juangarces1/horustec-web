@@ -7,6 +7,7 @@ import type { PumpDto } from '@/types/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { useNozzleCatalog } from '@/lib/catalog';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -29,15 +30,9 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return obj?.error ?? obj?.detail ?? obj?.message ?? obj?.title ?? fallback;
 }
 
-const PRODUCT_BADGE: Record<string, string> = {
-  Super: 'bg-red-100 text-red-700 border-red-200',
-  Regular: 'bg-amber-100 text-amber-700 border-amber-200',
-  Diesel: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-  Exonerado: 'bg-sky-100 text-sky-700 border-sky-200',
-};
-
 export function SensorsTab() {
   const queryClient = useQueryClient();
+  const catalog = useNozzleCatalog();
 
   const { data: pumps, isLoading, error } = useQuery({
     queryKey: ['pumps'],
@@ -186,7 +181,7 @@ export function SensorsTab() {
                         <span>M{n.nozzleNumber}</span>
                         <Badge
                           variant="outline"
-                          className={PRODUCT_BADGE[n.productName ?? ''] ?? ''}
+                          className={catalog.styleFor(n.productName).badge}
                         >
                           {n.productName ?? '—'}
                         </Badge>

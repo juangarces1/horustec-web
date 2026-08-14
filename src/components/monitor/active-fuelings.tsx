@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RollingNumber } from '@/components/ui/rolling-number';
-import { NOZZLE_PRODUCTS } from '@/lib/nozzle-products';
+import { useNozzleCatalog } from '@/lib/catalog';
 import { VisualizationDto } from '@/types/api';
 import { NozzleStatus } from '@/types/api';
 
@@ -11,6 +11,7 @@ interface ActiveFuelingsProps {
 }
 
 export function ActiveFuelings({ visualizations, attendantsByTag, pricesByProduct }: ActiveFuelingsProps) {
+  const catalog = useNozzleCatalog();
   // Filter only active fuelings (status Fueling)
   const activeFuelings = visualizations.filter(v => v.status === NozzleStatus.Fueling);
 
@@ -40,7 +41,7 @@ export function ActiveFuelings({ visualizations, attendantsByTag, pricesByProduc
         <div className="space-y-3">
           {activeFuelings.map((fueling) => {
             // El API puede devolver productName null: usar el mapeo físico manguera→producto
-            const product = fueling.productName || NOZZLE_PRODUCTS[fueling.nozzleCode] || 'Sin especificar';
+            const product = fueling.productName || catalog.nameByNozzle(fueling.nozzleCode);
             // pricesByProduct usa claves en minúscula
             const price = pricesByProduct?.get(product.toLowerCase());
             const liters = price && price > 0

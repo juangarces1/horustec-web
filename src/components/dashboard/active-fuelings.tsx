@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Fuel } from 'lucide-react';
 import { DrippingNozzle } from '@/components/dashboard/dripping-nozzle';
 import type { NozzleStatusDto, VisualizationDto } from '@/types/api';
+import { useNozzleCatalog } from '@/lib/catalog';
 
 interface ActiveFuelingsProps {
   statuses: NozzleStatusDto[];
@@ -12,41 +13,9 @@ interface ActiveFuelingsProps {
   pricesByProduct?: Map<string, number>;
 }
 
-// Product mapping based on nozzle configuration
-const NOZZLE_PRODUCTS: Record<string, string> = {
-  '01': 'Super',
-  '02': 'Regular',
-  '03': 'Diesel',
-  '04': 'Super',
-  '05': 'Regular',
-  '06': 'Diesel',
-  '07': 'Super',
-  '08': 'Regular',
-  '09': 'Diesel',
-  '10': 'Super',
-  '11': 'Regular',
-  '12': 'Diesel',
-  '13': 'Super',
-  '14': 'Regular',
-  '15': 'Diesel',
-  '16': 'Super',
-  '17': 'Regular',
-  '18': 'Diesel',
-  '19': 'Super',
-  '20': 'Regular',
-  '21': 'Diesel',
-  '22': 'Super',
-  '23': 'Regular',
-  '24': 'Diesel',
-  '25': 'Super',
-  '26': 'Exonerado',
-  '27': 'Diesel',
-  '28': 'Super',
-  '29': 'Exonerado',
-  '30': 'Diesel',
-};
-
 export function ActiveFuelings({ statuses, visualizations, pricesByProduct }: ActiveFuelingsProps) {
+  const catalog = useNozzleCatalog();
+
   // Filter nozzles with status 3 (Fueling)
   const activeNozzles = statuses.filter((status) => status.status === 3);
 
@@ -78,8 +47,10 @@ export function ActiveFuelings({ statuses, visualizations, pricesByProduct }: Ac
           <div className="space-y-3 max-h-96 overflow-y-auto">
             {activeNozzles.map((nozzle) => {
               const vis = visMap.get(nozzle.nozzleCode);
-              const dispenserNumber = Math.ceil(parseInt(nozzle.nozzleCode) / 3);
-              const product = NOZZLE_PRODUCTS[nozzle.nozzleCode] || 'Desconocido';
+              // Una manguera que despacha sin estar en el catalogo es posible: pasa entre
+              // que el API arranca y alguien termina el asistente de instalacion.
+              const dispenserNumber = catalog.pumpNumberByNozzle(nozzle.nozzleCode) ?? '—';
+              const product = catalog.nameByNozzle(nozzle.nozzleCode);
               const unitPrice = pricesByProduct?.get(product);
               const liters = vis && unitPrice && unitPrice > 0
                 ? (vis.currentCash * 100) / unitPrice

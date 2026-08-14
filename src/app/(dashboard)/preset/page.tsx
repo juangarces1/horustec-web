@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { groupNozzlesByPump, useNozzleCatalog, type NozzleCatalog } from '@/lib/catalog';
 import { NozzleStatus } from '@/types/api';
 import { cn } from '@/lib/utils';
 import { ArrowLeft, Loader2, Zap } from 'lucide-react';
@@ -22,40 +23,6 @@ import type { NozzleStatusDto } from '@/types/api';
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-
-/** Product mapping: nozzle code → product name */
-const NOZZLE_PRODUCTS: Record<string, string> = {
-  '01': 'Super',
-  '02': 'Regular',
-  '03': 'Diesel',
-  '04': 'Super',
-  '05': 'Regular',
-  '06': 'Diesel',
-  '07': 'Super',
-  '08': 'Regular',
-  '09': 'Diesel',
-  '10': 'Super',
-  '11': 'Regular',
-  '12': 'Diesel',
-  '13': 'Super',
-  '14': 'Regular',
-  '15': 'Diesel',
-  '16': 'Super',
-  '17': 'Regular',
-  '18': 'Diesel',
-  '19': 'Super',
-  '20': 'Regular',
-  '21': 'Diesel',
-  '22': 'Super',
-  '23': 'Regular',
-  '24': 'Diesel',
-  '25': 'Super',
-  '26': 'Exonerado',
-  '27': 'Diesel',
-  '28': 'Super',
-  '29': 'Exonerado',
-  '30': 'Diesel',
-};
 
 /** Amount preset chips in colones */
 const AMOUNT_CHIPS = [1000, 2000, 3000, 4000, 5000, 10000, 15000, 20000];
@@ -103,14 +70,14 @@ interface SelectedNozzle {
 // Helper: group nozzle DTOs into dispenser groups
 // ---------------------------------------------------------------------------
 
-function groupDispensers(nozzles: NozzleStatusDto[]): DispenserGroup[] {
+// El catalogo llega por parametro porque esta funcion vive fuera del componente
+// y no puede usar hooks.
+function groupDispensers(nozzles: NozzleStatusDto[], catalog: NozzleCatalog): DispenserGroup[] {
   const dispensers: DispenserGroup[] = [];
 
-  for (let i = 0; i < 10; i++) {
-    const dispenserNumber = i + 1;
-    const dispenserNozzles = nozzles.slice(i * 3, i * 3 + 3);
-
-    if (dispenserNozzles.length === 0) continue;
+  for (const group of groupNozzlesByPump(nozzles, catalog)) {
+    const dispenserNumber = group.pumpNumber;
+    const dispenserNozzles = group.nozzles;
 
     let dispenserStatus = dispenserNozzles[0].status;
     let activeNozzleIndex = 0;
@@ -130,14 +97,14 @@ function groupDispensers(nozzles: NozzleStatusDto[]): DispenserGroup[] {
       const nozzle = dispenserNozzles[activeNozzleIndex];
       activeNozzle = {
         code: nozzle.nozzleCode,
-        product: NOZZLE_PRODUCTS[nozzle.nozzleCode] || 'Desconocido',
+        product: catalog.nameByNozzle(nozzle.nozzleCode),
       };
     }
 
     dispensers.push({
       dispenserNumber,
       nozzleCodes: dispenserNozzles.map((n) => n.nozzleCode),
-      products: dispenserNozzles.map((n) => NOZZLE_PRODUCTS[n.nozzleCode] || 'Desconocido'),
+      products: dispenserNozzles.map((n) => catalog.nameByNozzle(n.nozzleCode)),
       status: dispenserStatus,
       currentLiters: null,
       activeNozzle,
@@ -171,19 +138,7 @@ function NozzleProductCard({
   status: NozzleStatus;
   onClick: () => void;
 }) {
-  const productEmoji: Record<string, string> = {
-    Super: '⭐',
-    Regular: '⛽',
-    Diesel: '🚛',
-    Exonerado: '🔰',
-  };
-
-  const productGradient: Record<string, string> = {
-    Super: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
-    Regular: 'bg-gradient-to-br from-red-500 to-red-700',
-    Diesel: 'bg-gradient-to-br from-green-500 to-green-700',
-    Exonerado: 'bg-gradient-to-br from-blue-500 to-blue-700',
-  };
+  const style = useNozzleCatalog().styleFor(product);
 
   const statusLabels: Record<NozzleStatus, string> = {
     [NozzleStatus.NotConfigured]: 'No Configurado',
@@ -209,8 +164,6 @@ function NozzleProductCard({
     [NozzleStatus.Error]: 'bg-red-900 text-white',
   };
 
-  const gradient = productGradient[product] ?? 'bg-gradient-to-br from-slate-600 to-slate-800';
-  const emoji = productEmoji[product] ?? '⛽';
 
   return (
     <button
@@ -220,10 +173,10 @@ function NozzleProductCard({
         'w-full rounded-2xl p-6 text-white shadow-lg transition-all duration-200',
         'hover:scale-105 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-white/30',
         'flex flex-col items-center justify-center gap-3 cursor-pointer',
-        gradient
+        style.gradient
       )}
     >
-      <span className="text-5xl">{emoji}</span>
+      <span className="text-5xl">{style.icon}</span>
       <span className="text-2xl font-bold">{product}</span>
       <span className="text-sm opacity-80">Manguera #{nozzleCode}</span>
       <span
@@ -274,13 +227,14 @@ function Step1SelectDispenser({
 }: {
   onSelect: (dispenser: SelectedDispenser) => void;
 }) {
+  const catalog = useNozzleCatalog();
   const { data: statuses, isLoading, error } = useQuery({
     queryKey: ['preset-nozzle-statuses'],
     queryFn: monitoringApi.getStatuses,
     refetchInterval: 3000,
   });
 
-  const dispensers = statuses ? groupDispensers(statuses) : [];
+  const dispensers = statuses ? groupDispensers(statuses, catalog) : [];
 
   if (isLoading) {
     return (
@@ -455,9 +409,10 @@ function Step3ConfigurePreset({
   onBack: () => void;
   onReset: () => void;
 }) {
-  const defaultTab: PresetTab = nozzle.product === 'Exonerado' ? 'liters' : 'amount';
-
-  const [activeTab, setActiveTab] = useState<PresetTab>(defaultTab);
+  // El operador elige monto o litros en cada preset. Aca hubo un atajo que abria en
+  // litros cuando el producto se llamaba "Exonerado", porque en esa estacion siempre lo
+  // piden asi; era una regla de una sola pista escrita como comparacion de string.
+  const [activeTab, setActiveTab] = useState<PresetTab>('amount');
   const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
   const [customAmount, setCustomAmount] = useState('');
   const [selectedLiters, setSelectedLiters] = useState<number | null>(null);

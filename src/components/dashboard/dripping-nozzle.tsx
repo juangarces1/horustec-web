@@ -1,23 +1,21 @@
+'use client';
+
+import { useNozzleCatalog } from '@/lib/catalog';
+
 interface DrippingNozzleProps {
-  /** Nombre del producto — colorea la gota y el charco (Regular, Super, Diesel, Exonerado). */
+  /** Nombre del producto — colorea la gota y el charco desde el catalogo. */
   product?: string;
   className?: string;
 }
 
-// Misma paleta por producto que product-trend-chart.tsx
-const FUEL_COLORS: Record<string, { drop: string; puddle: string }> = {
-  Regular: { drop: '#f59e0b', puddle: '#fbbf24' },
-  Super: { drop: '#ef4444', puddle: '#f87171' },
-  Diesel: { drop: '#3b82f6', puddle: '#60a5fa' },
-  Exonerado: { drop: '#10b981', puddle: '#34d399' },
-};
-
-const DEFAULT_COLORS = { drop: '#f59e0b', puddle: '#fbbf24' };
 
 // Pistola de combustible con gota cayendo y charco ondulante.
 // Animación 100% CSS (ver keyframes fuel-drip / fuel-puddle en globals.css).
 export function DrippingNozzle({ product, className }: DrippingNozzleProps) {
-  const colors = (product && FUEL_COLORS[product]) || DEFAULT_COLORS;
+  // El charco es la misma tinta de la gota, mas clara. Antes era una segunda paleta
+  // por nombre de producto, con los cuatro combustibles de una sola estacion.
+  const base = useNozzleCatalog().styleFor(product).color;
+  const colors = { drop: base, puddle: `${base}99` };
 
   return (
     <svg

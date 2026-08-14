@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui/card';
 import { RollingNumber } from '@/components/ui/rolling-number';
 import { NozzleStatus } from '@/types/api';
-import { PRODUCT_COLORS } from '@/lib/nozzle-products';
+import { useNozzleCatalog } from '@/lib/catalog';
 import { cn } from '@/lib/utils';
 
 export interface GroupNozzle {
@@ -45,6 +45,7 @@ const statusLabels: Record<NozzleStatus, string> = {
 };
 
 function NozzleTile({ nozzle }: { nozzle: GroupNozzle }) {
+  const catalog = useNozzleCatalog();
   const isFueling = nozzle.status === NozzleStatus.Fueling;
   const showCash = isFueling && nozzle.currentCash != null && nozzle.currentCash > 0;
 
@@ -58,7 +59,7 @@ function NozzleTile({ nozzle }: { nozzle: GroupNozzle }) {
       <div className="flex items-center gap-2 min-w-0">
         <span
           className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/60"
-          style={{ backgroundColor: PRODUCT_COLORS[nozzle.product] ?? '#94a3b8' }}
+          style={{ backgroundColor: catalog.styleFor(nozzle.product).color }}
         />
         <span className="text-sm font-bold">#{nozzle.code}</span>
         <span className="truncate text-xs font-medium">{nozzle.product}</span>
