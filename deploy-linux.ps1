@@ -9,7 +9,7 @@
 # El servicio solo se reinicia si el build tuvo exito: un build roto no tumba lo que
 # esta sirviendo.
 param(
-    [string]$Server = "192.168.1.50",
+    [string]$Server = "192.168.1.99",
     [string]$User   = "superadmin",
     [int]$Port      = 3001,
     [switch]$SkipInstall

@@ -29,7 +29,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import Link from 'next/link';
-import { FUEL_NAMES, getToday, formatCurrency, formatDate } from '@/lib/historial-utils';
+import { getToday, formatCurrency, formatDate } from '@/lib/historial-utils';
+import { useNozzleCatalog } from '@/lib/catalog';
 
 type TableSortField = 'registerNumber' | 'transactionDate' | 'nozzleCode' | 'attendantName' | 'totalLiters' | 'unitPrice' | 'totalCash';
 type SortDirection = 'asc' | 'desc';
@@ -45,6 +46,7 @@ const toLocalDateStr = (d: Date) =>
   `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
 
 function HistorialContent() {
+  const catalog = useNozzleCatalog();
   const today = getToday();
   // Draft: lo que el usuario edita en los inputs. Applied: lo que consulta el query.
   const [fromDate, setFromDate] = useState(today);
@@ -255,8 +257,9 @@ function HistorialContent() {
     const rows = filteredTransactions.map((t) => ({
       Registro: t.registerNumber,
       'Fecha/Hora': formatDate(t.transactionDate),
+      Surtidor: catalog.pumpNumberByNozzle(t.nozzleCode ?? '') ?? '',
       Manguera: t.nozzleCode || t.nozzleNumber?.toString() || '',
-      Combustible: t.productName || (t.fuelCode && FUEL_NAMES[t.fuelCode]) || t.fuelCode || '',
+      Combustible: t.productName || catalog.productByFuelCode(t.fuelCode)?.name || t.fuelCode || '',
       Pistero: t.attendantName || '',
       'Cod. Pistero': t.attendantCode || '',
       Litros: Number(t.totalLiters.toFixed(2)),
@@ -402,9 +405,13 @@ function HistorialContent() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Todos</SelectItem>
-                    {Object.entries(FUEL_NAMES).map(([code, name]) => (
-                      <SelectItem key={code} value={code}>{name}</SelectItem>
-                    ))}
+                    {catalog.products
+                      .filter((p) => p.fuelCode)
+                      .map((p) => (
+                        <SelectItem key={p.fuelCode!} value={p.fuelCode!}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -561,11 +568,12 @@ function HistorialContent() {
                         >
                           <span className="inline-flex items-center">Fecha/Hora <SortIcon field="transactionDate" /></span>
                         </TableHead>
+                        <TableHead className="font-bold text-gray-700">Surtidor</TableHead>
                         <TableHead
                           className="font-bold text-gray-700 cursor-pointer hover:text-indigo-600 select-none"
                           onClick={() => handleSort('nozzleCode')}
                         >
-                          <span className="inline-flex items-center">Surtidor <SortIcon field="nozzleCode" /></span>
+                          <span className="inline-flex items-center">Manguera <SortIcon field="nozzleCode" /></span>
                         </TableHead>
                         <TableHead className="font-bold text-gray-700">Combustible</TableHead>
                         <TableHead
@@ -610,13 +618,18 @@ function HistorialContent() {
                             {formatDate(transaction.transactionDate)}
                           </TableCell>
                           <TableCell>
+                            <span className="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
+                              {catalog.pumpNumberByNozzle(transaction.nozzleCode ?? '') ?? '-'}
+                            </span>
+                          </TableCell>
+                          <TableCell>
                             <span className="inline-flex items-center px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-medium">
                               #{transaction.nozzleCode || transaction.nozzleNumber || '-'}
                             </span>
                           </TableCell>
                           <TableCell>
                             <span className="inline-flex items-center px-3 py-1 rounded-full bg-purple-100 text-purple-800 font-medium">
-                              {transaction.productName || (transaction.fuelCode && FUEL_NAMES[transaction.fuelCode]) || transaction.fuelCode || '-'}
+                              {transaction.productName || catalog.productByFuelCode(transaction.fuelCode)?.name || transaction.fuelCode || '-'}
                             </span>
                           </TableCell>
                           <TableCell>

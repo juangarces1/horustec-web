@@ -312,6 +312,7 @@ function ProductForm({
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState<CreateProductRequest>({
     code: product?.code || '',
+    fuelCode: product?.fuelCode || '',
     name: product?.name || '',
     description: product?.description || '',
     priceDecimals: product?.priceDecimals || 3,
@@ -337,7 +338,10 @@ function ProductForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    mutation.mutate(formData);
+    mutation.mutate({
+      ...formData,
+      fuelCode: formData.fuelCode?.trim() ? formData.fuelCode.trim().toUpperCase() : null,
+    });
   };
 
   return (
@@ -361,7 +365,21 @@ function ProductForm({
                 placeholder="G95"
                 className="font-mono"
               />
-              <p className="text-xs text-gray-500 mt-1">Código del protocolo (ej: G95, DSL)</p>
+              <p className="text-xs text-gray-500 mt-1">Código interno del producto</p>
+            </div>
+            <div>
+              <Label htmlFor="fuelCode">Código en las ventas</Label>
+              <Input
+                id="fuelCode"
+                value={formData.fuelCode ?? ''}
+                onChange={(e) => setFormData({ ...formData, fuelCode: e.target.value })}
+                placeholder="03"
+                className="font-mono"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Con el que el concentrador identifica el combustible en cada venta, en
+                hexadecimal. Sin esto, sus abastecimientos quedan sin producto asignado.
+              </p>
             </div>
             <div>
               <Label htmlFor="name">Nombre *</Label>
