@@ -313,14 +313,15 @@ export interface DeleteTagRequest {
   tag: string;
 }
 
+/**
+ * Tarjeta grabada en la memoria del concentrador (busqueda 0F del DT214).
+ * controlType: codigo de 2 hex. El DT214 documenta 27 (libera la bomba) y 04 (cliente, no libera);
+ * la web del concentrador graba otros (2F, 72).
+ */
 export interface IdentifierRecordDto {
   position: number;
   tag: string;
-  nozzleCodes: string;
-  day: number;
-  month: number;
-  hour: number;
-  minute: number;
+  controlType: string;
 }
 
 // ── Pumps (surtidores / caras) ──────────────────────────────────

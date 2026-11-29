@@ -66,6 +66,13 @@ function getErrorMessage(error: any, fallback: string): string {
   return fallback;
 }
 
+// Codigos de control que documenta el DT214 (3.3.2). Los demas (2F, 72...) los graba la web
+// del concentrador y se muestran solo con su codigo.
+const CONTROL_DT214: Record<string, string> = {
+  '27': 'Libera la bomba',
+  '04': 'Cliente (no libera)',
+};
+
 export default function IdentificadoresPage() {
   // --- Save Tag form state ---
   const [saveForm, setSaveForm] = useState<SaveTagRequest>({
@@ -358,8 +365,7 @@ export default function IdentificadoresPage() {
                       <TableRow className="bg-gradient-to-r from-indigo-50 to-purple-50">
                         <TableHead className="font-bold">Posicion</TableHead>
                         <TableHead className="font-bold">Tag</TableHead>
-                        <TableHead className="font-bold">Bicos</TableHead>
-                        <TableHead className="font-bold">Fecha</TableHead>
+                        <TableHead className="font-bold">Control</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -371,10 +377,11 @@ export default function IdentificadoresPage() {
                               {record.tag}
                             </Badge>
                           </TableCell>
-                          <TableCell className="font-mono text-sm">{record.nozzleCodes || '-'}</TableCell>
-                          <TableCell className="text-sm text-gray-600">
-                            {String(record.day).padStart(2, '0')}/{String(record.month).padStart(2, '0')}{' '}
-                            {String(record.hour).padStart(2, '0')}:{String(record.minute).padStart(2, '0')}
+                          <TableCell className="text-sm">
+                            <span className="font-mono">{record.controlType}</span>
+                            {CONTROL_DT214[record.controlType] && (
+                              <span className="text-gray-600"> · {CONTROL_DT214[record.controlType]}</span>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}
